@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>商品详情</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/index">返回首页</a>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="card shadow">
+            <div class="row g-0">
+                <div class="col-md-5">
+                    <img th:src="${product.fengMT}" class="img-fluid rounded-start" alt="商品图" style="height: 100%; object-fit: cover;">
+                </div>
+                <div class="col-md-7">
+                    <div class="card-body p-4">
+                        <h2 class="card-title" th:text="${product.shangPMC}">商品名称</h2>
+                        <h3 class="text-danger my-4" th:text="'¥ ' + ${product.shouJ}">¥ 0.00</h3>
+                        
+                        <p class="card-text"><strong>分类号：</strong> <span th:text="${product.fenLH}"></span></p>
+                        <p class="card-text"><strong>交易方式：</strong> 
+                            <span th:if="${product.jiaoYFS == '1'}">出售</span>
+                            <span th:if="${product.jiaoYFS == '2'}">以物易物</span>
+                            <span th:if="${product.jiaoYFS == '3'}">拍卖</span>
+                        </p>
+                        <p class="card-text"><strong>成色：</strong> <span th:text="${product.chengS}"></span></p>
+                        <hr>
+                        <p class="card-text" th:text="${product.shangPMS}">商品描述...</p>
+                        
+                        <form action="/createOrder" method="post" class="mt-4 mb-2">
+                            <input type="hidden" name="shangPH" th:value="${product.shangPH}">
+                            <input type="hidden" name="xiaoSXH" th:value="${product.faBXH}">
+                            <button type="submit" class="btn btn-danger btn-lg w-100" th:if="${product.shangPT == '1'}">立即购买</button>
+                            <button type="button" class="btn btn-secondary btn-lg w-100" disabled th:if="${product.shangPT != '1'}">已下架/已成交</button>
+                        </form>
+
+                        <!-- 留言区域 -->
+                        <hr class="mt-4">
+                        <h5>商品留言</h5>
+                        
+                        <!-- 留言输入 -->
+                        <div class="mb-3 mt-3">
+                            <form action="/addComment" method="post">
+                                <input type="hidden" name="shangPH" th:value="${product.shangPH}">
+                                <div class="input-group">
+                                    <input type="text" name="liuYNR" class="form-control" placeholder="想问点什么？" required>
+                                    <button class="btn btn-outline-primary" type="submit">发送</button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <!-- 留言列表 -->
+                        <ul class="list-group mb-3">
+                            <li class="list-group-item" th:each="c : ${comments}">
+                                <div class="d-flex justify-content-between">
+                                    <strong th:text="${c.liuYXH} + ' 说：'"></strong>
+                                    <small class="text-muted" th:text="${#dates.format(c.liuYSJ, 'yyyy-MM-dd HH:mm')}"></small>
+                                </div>
+                                <p class="mb-0 mt-1" th:text="${c.liuYNR}"></p>
+                            </li>
+                            <li class="list-group-item text-center text-muted" th:if="${#lists.isEmpty(comments)}">暂无留言，快来抢沙发~</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
