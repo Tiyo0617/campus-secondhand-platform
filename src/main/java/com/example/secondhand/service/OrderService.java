@@ -19,22 +19,16 @@ public class OrderService {
     @Autowired
     private ProductMapper productMapper;
 
-    // 1. 下单（解决状态校验+事务+越权）
+    // 1. 下单
     @Transactional(rollbackFor = Exception.class)
     public String createOrder(Long shangPH, User buyer) {
         Product product = productMapper.selectById(shangPH);
-        
-        // 状态校验：A03 下架商品无法下单
-        if (product == null || !"1".equals(product.getShangPT())) {
-            return "商品不存在或已下架";
-        }
-        // 归属校验
-        if (product.getFaBXH().equals(buyer.getXueH())) {
-            return "不能购买自己发布的商品";
-        }
+        if (product == null || !"1".equals(product.getShangPT())) return "商品不存在或已下架";
+        if (product.getFaBXH().equals(buyer.getXueH())) return "不能购买自己发布的商品";
 
-        // 生成订单
-        String dingDH = "DD" + System.currentTimeMillis();
+        // 建议6：订单号加随机后缀，防止同毫秒撞车
+        String dingDH = "DD" + System.currentTimeMillis() + (int)(Math.random()*900+100);
+
         Order order = new Order();
         order.setDingDH(dingDH);
         order.setShangPH(shangPH);
@@ -46,14 +40,31 @@ public class OrderService {
         order.setChuangJSJ(new Date());
         orderMapper.insert(order);
 
-        // 锁死商品
         product.setShangPT("3"); // 已成交
         productMapper.updateById(product);
-        
         return "success";
     }
 
-    // 2. 支付（校验买家身份）
+    // 建议4：取消订单（买家本人 + 待付款状态）
+    @Transactional(rollbackFor = Exception.class)
+    public boolean cancelOrder(String dingDH, String xueH) {
+        Order order = orderMapper.selectById(dingDH);
+        if (order != null && order.getGouMXH().equals(xueH) && "0".equals(order.getDingDT())) {
+            order.setDingDT("4"); // 4：已取消
+            orderMapper.updateById(order);
+
+            // 商品恢复在售
+            Product product = productMapper.selectById(order.getShangPH());
+            if (product != null) {
+                product.setShangPT("1");
+                productMapper.updateById(product);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    // 2. 支付
     public boolean payOrder(String dingDH, String xueH) {
         Order order = orderMapper.selectById(dingDH);
         if (order != null && order.getGouMXH().equals(xueH) && "0".equals(order.getDingDT())) {
@@ -64,7 +75,7 @@ public class OrderService {
         return false;
     }
 
-    // 3. 发货（校验卖家身份）
+    // 3. 发货
     public boolean shipOrder(String dingDH, String xueH) {
         Order order = orderMapper.selectById(dingDH);
         if (order != null && order.getXiaoSXH().equals(xueH) && "1".equals(order.getDingDT())) {
@@ -75,7 +86,7 @@ public class OrderService {
         return false;
     }
 
-    // 4. 确认收货（校验买家身份）
+    // 4. 确认收货
     public boolean confirmReceive(String dingDH, String xueH) {
         Order order = orderMapper.selectById(dingDH);
         if (order != null && order.getGouMXH().equals(xueH) && "2".equals(order.getDingDT())) {

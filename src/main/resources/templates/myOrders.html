@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>我的订单</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-primary">
@@ -37,22 +37,30 @@
                                 <span th:if="${o.dingDT == '1'}" class="badge bg-info text-dark">待发货</span>
                                 <span th:if="${o.dingDT == '2'}" class="badge bg-primary">待收货</span>
                                 <span th:if="${o.dingDT == '3'}" class="badge bg-success">已完成</span>
+                                <span th:if="${o.dingDT == '4'}" class="badge bg-secondary">已取消</span>
                             </td>
                             <td>
-                                <!-- 待付款显示支付 -->
-                                <form action="/payOrder" method="post" th:if="${o.dingDT == '0'}" class="d-inline">
-                                    <input type="hidden" name="dingDH" th:value="${o.dingDH}">
-                                    <button type="submit" class="btn btn-sm btn-warning">模拟支付</button>
-                                </form>
+                                <!-- 待付款操作区 -->
+                                <div th:if="${o.dingDT == '0'}">
+                                    <form action="/payOrder" method="post" class="d-inline">
+                                        <input type="hidden" name="dingDH" th:value="${o.dingDH}">
+                                        <button type="submit" class="btn btn-sm btn-warning">模拟支付</button>
+                                    </form>
+                                    <!-- 建议4：取消订单按钮 -->
+                                    <form action="/cancelOrder" method="post" class="d-inline">
+                                        <input type="hidden" name="dingDH" th:value="${o.dingDH}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">取消订单</button>
+                                    </form>
+                                </div>
 
-                                <!-- 待收货显示确认收货（已修复Bug，只有状态2才能点） -->
+                                <!-- 待收货操作区 -->
                                 <form action="/confirmReceive" method="post" th:if="${o.dingDT == '2'}" class="d-inline">
                                     <input type="hidden" name="dingDH" th:value="${o.dingDH}">
                                     <button type="submit" class="btn btn-sm btn-success">确认收货</button>
                                 </form>
                                 
                                 <span th:if="${o.dingDT == '1'}" class="text-muted">等待卖家发货</span>
-                                <span th:if="${o.dingDT == '3'}" class="text-muted">交易完成</span>
+                                <span th:if="${o.dingDT == '3' or o.dingDT == '4'}" class="text-muted">无操作</span>
                             </td>
                         </tr>
                     </tbody>

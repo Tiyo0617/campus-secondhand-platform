@@ -12,6 +12,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
@@ -23,14 +24,15 @@ public class OrderController {
     @Autowired
     private OrderService orderService;
 
+    // 建议5：下单失败带提示返回
     @PostMapping("/createOrder")
-    public String createOrder(@RequestParam("shangPH") Long shangPH, HttpSession session) {
+    public String createOrder(@RequestParam("shangPH") Long shangPH, HttpSession session, RedirectAttributes redirectAttributes) {
         User buyer = (User) session.getAttribute("loginUser");
         if (buyer == null) return "redirect:/";
 
         String result = orderService.createOrder(shangPH, buyer);
         if (!"success".equals(result)) {
-            // 如果有错，可以重定向带个错误信息，这里简单处理返回首页
+            redirectAttributes.addFlashAttribute("errorMsg", result);
             return "redirect:/index"; 
         }
         return "redirect:/myOrders";
@@ -51,18 +53,22 @@ public class OrderController {
     @PostMapping("/payOrder")
     public String payOrder(@RequestParam("dingDH") String dingDH, HttpSession session) {
         User buyer = (User) session.getAttribute("loginUser");
-        if (buyer != null) {
-            orderService.payOrder(dingDH, buyer.getXueH());
-        }
+        if (buyer != null) orderService.payOrder(dingDH, buyer.getXueH());
+        return "redirect:/myOrders";
+    }
+
+    // 建议4：取消订单接口
+    @PostMapping("/cancelOrder")
+    public String cancelOrder(@RequestParam("dingDH") String dingDH, HttpSession session) {
+        User buyer = (User) session.getAttribute("loginUser");
+        if (buyer != null) orderService.cancelOrder(dingDH, buyer.getXueH());
         return "redirect:/myOrders";
     }
 
     @PostMapping("/confirmReceive")
     public String confirmReceive(@RequestParam("dingDH") String dingDH, HttpSession session) {
         User buyer = (User) session.getAttribute("loginUser");
-        if (buyer != null) {
-            orderService.confirmReceive(dingDH, buyer.getXueH());
-        }
+        if (buyer != null) orderService.confirmReceive(dingDH, buyer.getXueH());
         return "redirect:/myOrders";
     }
 }
