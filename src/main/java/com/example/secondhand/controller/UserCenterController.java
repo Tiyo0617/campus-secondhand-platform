@@ -7,6 +7,7 @@ import com.example.secondhand.entity.User;
 import com.example.secondhand.mapper.OrderMapper;
 import com.example.secondhand.mapper.ProductMapper;
 import com.example.secondhand.mapper.UserMapper;
+import com.example.secondhand.service.OrderService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -26,8 +27,10 @@ public class UserCenterController {
     private OrderMapper orderMapper;
     @Autowired
     private UserMapper userMapper;
+    @Autowired
+    private OrderService orderService; // 注入 Service
 
-    // 1. 我的发布（查看自己发布的商品，并可下架）
+    // 1. 我的发布
     @GetMapping("/myProducts")
     public String myProducts(HttpSession session, Model model) {
         User user = (User) session.getAttribute("loginUser");
@@ -40,18 +43,21 @@ public class UserCenterController {
         return "myProducts";
     }
 
-    // 2. 下架商品
+    // 2. 下架商品（解决越权：只能下架自己的商品）
     @PostMapping("/offShelf")
-    public String offShelf(@RequestParam("shangPH") Long shangPH) {
+    public String offShelf(@RequestParam("shangPH") Long shangPH, HttpSession session) {
+        User user = (User) session.getAttribute("loginUser");
+        if (user == null) return "redirect:/";
+
         Product product = productMapper.selectById(shangPH);
-        if (product != null) {
-            product.setShangPT("2"); // 2代表已下架
+        if (product != null && product.getFaBXH().equals(user.getXueH()) && "1".equals(product.getShangPT())) {
+            product.setShangPT("2"); 
             productMapper.updateById(product);
         }
         return "redirect:/myProducts";
     }
 
-    // 3. 我卖出的（卖家查看订单并发货）
+    // 3. 我卖出的
     @GetMapping("/mySales")
     public String mySales(HttpSession session, Model model) {
         User user = (User) session.getAttribute("loginUser");
@@ -64,13 +70,12 @@ public class UserCenterController {
         return "mySales";
     }
 
-    // 4. 卖家发货
+    // 4. 卖家发货（解决越权：交由 Service 校验）
     @PostMapping("/shipOrder")
-    public String shipOrder(@RequestParam("dingDH") String dingDH) {
-        Order order = orderMapper.selectById(dingDH);
-        if (order != null) {
-            order.setDingDT("2"); // 2代表待收货（买家那边就可以点确认收货了）
-            orderMapper.updateById(order);
+    public String shipOrder(@RequestParam("dingDH") String dingDH, HttpSession session) {
+        User user = (User) session.getAttribute("loginUser");
+        if (user != null) {
+            orderService.shipOrder(dingDH, user.getXueH());
         }
         return "redirect:/mySales";
     }
@@ -88,7 +93,6 @@ public class UserCenterController {
         User currentUser = (User) session.getAttribute("loginUser");
         if (currentUser == null) return "redirect:/";
 
-        // 只允许更新部分非主键信息
         currentUser.setNiC(userForm.getNiC());
         currentUser.setShouJH(userForm.getShouJH());
         currentUser.setYouX(userForm.getYouX());
@@ -96,7 +100,7 @@ public class UserCenterController {
         currentUser.setZhuanYBJ(userForm.getZhuanYBJ());
         
         userMapper.updateById(currentUser);
-        session.setAttribute("loginUser", currentUser); // 更新 session 里的信息
+        session.setAttribute("loginUser", currentUser); 
         return "redirect:/profile?success=true";
     }
 }

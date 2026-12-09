@@ -9,11 +9,12 @@
     <nav class="navbar navbar-dark bg-primary">
         <div class="container">
             <a class="navbar-brand" href="/index">返回首页</a>
+            <a href="/profile" class="btn btn-outline-light">个人中心</a>
         </div>
     </nav>
 
     <div class="container mt-5">
-        <h3>我的订单</h3>
+        <h3>我买到的</h3>
         <div class="card shadow-sm mt-3">
             <div class="card-body">
                 <table class="table table-hover align-middle">
@@ -37,14 +38,14 @@
                                 <span th:if="${o.dingDT == '2'}" class="badge bg-primary">待收货</span>
                                 <span th:if="${o.dingDT == '3'}" class="badge bg-success">已完成</span>
                             </td>
-                                                        <td>
-                                <!-- 待付款状态显示支付按钮 -->
+                            <td>
+                                <!-- 待付款显示支付 -->
                                 <form action="/payOrder" method="post" th:if="${o.dingDT == '0'}" class="d-inline">
                                     <input type="hidden" name="dingDH" th:value="${o.dingDH}">
                                     <button type="submit" class="btn btn-sm btn-warning">模拟支付</button>
                                 </form>
 
-                                <!-- 待收货状态显示确认收货按钮 -->
+                                <!-- 待收货显示确认收货（已修复Bug，只有状态2才能点） -->
                                 <form action="/confirmReceive" method="post" th:if="${o.dingDT == '2'}" class="d-inline">
                                     <input type="hidden" name="dingDH" th:value="${o.dingDH}">
                                     <button type="submit" class="btn btn-sm btn-success">确认收货</button>
@@ -52,14 +53,6 @@
                                 
                                 <span th:if="${o.dingDT == '1'}" class="text-muted">等待卖家发货</span>
                                 <span th:if="${o.dingDT == '3'}" class="text-muted">交易完成</span>
-                            </td>
-                            <td>
-                                <!-- 待收货状态可以点确认 -->
-                                <form action="/confirmReceive" method="post" th:if="${o.dingDT == '2' or o.dingDT == '0'}">
-                                    <input type="hidden" name="dingDH" th:value="${o.dingDH}">
-                                    <button type="submit" class="btn btn-sm btn-success">确认收货</button>
-                                </form>
-                                <span th:if="${o.dingDT == '3'}" class="text-muted">无操作</span>
                             </td>
                         </tr>
                     </tbody>
