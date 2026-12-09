@@ -53,9 +53,11 @@ public class OrderService {
             order.setDingDT("4"); // 4：已取消
             orderMapper.updateById(order);
 
-            // 商品恢复在售
+            // 恢复商品在售状态
             Product product = productMapper.selectById(order.getShangPH());
-            if (product != null) {
+            // 关键提醒：只有当前状态是 3（已成交）才改回 1（在售）
+            // 防止卖家在待付款期间主动下架了商品，结果买家一取消，商品被强行上架
+            if (product != null && "3".equals(product.getShangPT())) {
                 product.setShangPT("1");
                 productMapper.updateById(product);
             }
