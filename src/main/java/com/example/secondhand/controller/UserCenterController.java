@@ -21,86 +21,77 @@ import java.util.List;
 @Controller
 public class UserCenterController {
 
-    @Autowired
-    private ProductMapper productMapper;
-    @Autowired
-    private OrderMapper orderMapper;
-    @Autowired
-    private UserMapper userMapper;
-    @Autowired
-    private OrderService orderService; // 注入 Service
+    @Autowired private ProductMapper productMapper;
+    @Autowired private OrderMapper orderMapper;
+    @Autowired private UserMapper userMapper;
+    @Autowired private OrderService orderService;
 
-    // 1. 我的发布
     @GetMapping("/myProducts")
     public String myProducts(HttpSession session, Model model) {
         User user = (User) session.getAttribute("loginUser");
         if (user == null) return "redirect:/";
-
         QueryWrapper<Product> query = new QueryWrapper<>();
         query.eq("FaBXH", user.getXueH()).orderByDesc("FaBSJ");
-        List<Product> products = productMapper.selectList(query);
-        model.addAttribute("products", products);
+        model.addAttribute("products", productMapper.selectList(query));
         return "myProducts";
     }
 
-    // 2. 下架商品（解决越权：只能下架自己的商品）
     @PostMapping("/offShelf")
     public String offShelf(@RequestParam("shangPH") Long shangPH, HttpSession session) {
         User user = (User) session.getAttribute("loginUser");
         if (user == null) return "redirect:/";
-
         Product product = productMapper.selectById(shangPH);
         if (product != null && product.getFaBXH().equals(user.getXueH()) && "1".equals(product.getShangPT())) {
-            product.setShangPT("2"); 
+            product.setShangPT("2");
             productMapper.updateById(product);
         }
         return "redirect:/myProducts";
     }
 
-    // 3. 我卖出的
     @GetMapping("/mySales")
     public String mySales(HttpSession session, Model model) {
         User user = (User) session.getAttribute("loginUser");
         if (user == null) return "redirect:/";
-
         QueryWrapper<Order> query = new QueryWrapper<>();
         query.eq("XiaoSXH", user.getXueH()).orderByDesc("ChuangJSJ");
-        List<Order> orders = orderMapper.selectList(query);
-        model.addAttribute("orders", orders);
+        model.addAttribute("orders", orderMapper.selectList(query));
         return "mySales";
     }
 
-    // 4. 卖家发货（解决越权：交由 Service 校验）
     @PostMapping("/shipOrder")
     public String shipOrder(@RequestParam("dingDH") String dingDH, HttpSession session) {
         User user = (User) session.getAttribute("loginUser");
-        if (user != null) {
-            orderService.shipOrder(dingDH, user.getXueH());
-        }
+        if (user != null) orderService.shipOrder(dingDH, user.getXueH());
         return "redirect:/mySales";
     }
 
-    // 5. 个人资料页面
     @GetMapping("/profile")
-    public String profile(HttpSession session) {
+    public String profile(HttpSession session) { 
         if (session.getAttribute("loginUser") == null) return "redirect:/";
-        return "profile";
+        return "profile"; 
     }
 
-    // 6. 更新个人资料
     @PostMapping("/updateProfile")
     public String updateProfile(User userForm, HttpSession session) {
         User currentUser = (User) session.getAttribute("loginUser");
         if (currentUser == null) return "redirect:/";
+
+        // 手机号唯一性校验（排除自己）
+        if (userForm.getShouJH() != null && !userForm.getShouJH().trim().isEmpty()) {
+            QueryWrapper<User> q = new QueryWrapper<>();
+            q.eq("ShouJH", userForm.getShouJH().trim()).ne("XueH", currentUser.getXueH());
+            if (userMapper.selectCount(q) > 0) {
+                return "redirect:/profile?error=phone"; // 页面可加提示
+            }
+        }
 
         currentUser.setNiC(userForm.getNiC());
         currentUser.setShouJH(userForm.getShouJH());
         currentUser.setYouX(userForm.getYouX());
         currentUser.setXueY(userForm.getXueY());
         currentUser.setZhuanYBJ(userForm.getZhuanYBJ());
-        
         userMapper.updateById(currentUser);
-        session.setAttribute("loginUser", currentUser); 
+        session.setAttribute("loginUser", currentUser);
         return "redirect:/profile?success=true";
     }
 }

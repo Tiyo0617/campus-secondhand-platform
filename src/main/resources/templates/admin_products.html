@@ -12,17 +12,18 @@
                     <td th:text="${p.shangPH}"></td><td th:text="${p.shangPMC}"></td>
                     <td th:text="${p.shouJ}"></td><td th:text="${p.faBXH}"></td>
                     <td>
+                        <span th:if="${p.shangPT == '0'}" class="text-warning">待审核</span>
                         <span th:if="${p.shangPT == '1'}">在售</span>
                         <span th:if="${p.shangPT == '2'}" class="text-danger">已下架</span>
                         <span th:if="${p.shangPT == '3'}" class="text-success">已成交</span>
                         <span th:if="${p.shangPT == '4'}" class="text-danger">违规下架</span>
                     </td>
                     <td>
-                        <form action="/admin/offShelfProduct" method="post" th:if="${p.shangPT == '1'}">
+                        <form action="/admin/offShelfProduct" method="post" th:if="${p.shangPT == '1' or p.shangPT == '0'}">
                             <input type="hidden" name="shangPH" th:value="${p.shangPH}">
                             <button type="submit" class="btn btn-sm btn-danger">违规下架</button>
                         </form>
-                        <span th:if="${p.shangPT != '1'}" class="text-muted">无操作</span>
+                        <span th:if="${p.shangPT != '1' and p.shangPT != '0'}" class="text-muted">无操作</span>
                     </td>
                 </tr>
             </tbody>

@@ -15,61 +15,59 @@ import java.util.Date;
 @Controller
 public class UserController {
 
-    @Autowired
-    private UserMapper userMapper;
+    @Autowired private UserMapper userMapper;
 
-    // 1. 显示登录页
     @GetMapping({"/", "/login"})
-    public String loginPage() {
-        return "login";
-    }
+    public String loginPage() { return "login"; }
 
-    // 2. 处理登录请求
     @PostMapping("/doLogin")
     public String doLogin(String xueH, String miM, HttpSession session, Model model) {
         QueryWrapper<User> query = new QueryWrapper<>();
         query.eq("XueH", xueH).eq("MiM", miM);
         User user = userMapper.selectOne(query);
-
         if (user != null) {
-            // 登录成功，把用户信息存入 Session
             session.setAttribute("loginUser", user);
-            return "redirect:/index"; // 去首页（后续做）
+            return "redirect:/index";
         } else {
             model.addAttribute("error", "学号或密码错误");
             return "login";
         }
     }
 
-    // 3. 显示注册页
     @GetMapping("/register")
-    public String registerPage() {
-        return "register";
-    }
+    public String registerPage() { return "register"; }
 
-    // 4. 处理注册请求
     @PostMapping("/doRegister")
     public String doRegister(User user, Model model) {
-        // 检查学号是否已存在
         if (userMapper.selectById(user.getXueH()) != null) {
             model.addAttribute("error", "该学号已注册！");
             return "register";
         }
-        
-        // 补全默认字段
-        user.setXinYF(100); // 默认信用分100
-        user.setJueS("0");  // 普通用户
-        user.setZhangT("0"); // 正常状态
-        user.setZhuCSJ(new Date()); // 注册时间
-        
+        // 手机号唯一性校验（非空才查）
+        if (user.getShouJH() != null && !user.getShouJH().trim().isEmpty()) {
+            QueryWrapper<User> q = new QueryWrapper<>();
+            q.eq("ShouJH", user.getShouJH().trim());
+            if (userMapper.selectCount(q) > 0) {
+                model.addAttribute("error", "该手机号已被注册！");
+                return "register";
+            }
+        }
+        if (user.getXueH() == null || user.getXueH().length() > 15 || user.getXingM() == null || user.getXingM().length() > 20) {
+            model.addAttribute("error", "学号或姓名格式不合法");
+            return "register";
+        }
+
+        user.setXinYF(100);
+        user.setJueS("0");
+        user.setZhangT("0");
+        user.setZhuCSJ(new Date());
         userMapper.insert(user);
-        return "redirect:/"; // 注册成功，跳转登录页
+        return "redirect:/";
     }
 
-    // 5. 注销
     @GetMapping("/logout")
     public String logout(HttpSession session) {
-        session.invalidate(); // 清空 Session
+        session.invalidate();
         return "redirect:/";
     }
 }
