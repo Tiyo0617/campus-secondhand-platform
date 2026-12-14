@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>案情详情</title><link href="/css/bootstrap.min.css" rel="stylesheet"></head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-primary"><div class="container"><a class="navbar-brand" href="/dispute/list">返回列表</a></div></nav>
+    <div class="container mt-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h4 th:text="'案件编号: #' + ${dispute.jiuFH}"></h4>
+                <p><strong>关联订单：</strong> <span th:text="${dispute.dingDH}"></span></p>
+                <p><strong>纠纷说明：</strong> <span th:text="${dispute.jiuFSM}"></span></p>
+                <p><strong>当前已投：</strong> <span th:text="${dispute.yiTPS} + ' / ' + ${dispute.yingTPS}"></span> 票</p>
+                <p th:if="${dispute.jiuFT == '2'}">
+                    <strong>裁决结果：</strong>
+                    <span class="text-danger" th:text="${dispute.caiJSM}"></span>
+                </p>
+            </div>
+        </div>
+
+        <!-- 投票表单 -->
+        <div class="card shadow-sm mb-4" th:if="${dispute.jiuFT == '1' and isJudge}">
+            <div class="card-header bg-dark text-white">小法官投票</div>
+            <div class="card-body">
+                <form action="/doVote" method="post">
+                    <input type="hidden" name="jiuFH" th:value="${dispute.jiuFH}">
+                    <div class="mb-3">
+                        <select name="touPJL" class="form-select" required>
+                            <option value="">请选择裁决意见</option>
+                            <option value="1">支持申请方 (买家)</option>
+                            <option value="2">支持被申请方 (卖家)</option>
+                            <option value="3">证据不足驳回</option>
+                        </select>
+                    </div>
+                    <div class="mb-3"><input type="text" name="touPLY" class="form-control" placeholder="填写投票理由" required></div>
+                    <button type="submit" class="btn btn-primary">提交投票</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 历史投票记录 -->
+        <h5>合议庭投票记录</h5>
+        <ul class="list-group mt-2">
+            <li class="list-group-item" th:each="v : ${votes}">
+                法官 <strong th:text="${v.faGXH}"></strong> 投了：
+                <span th:if="${v.touPJL == '1'}" class="text-danger">支持买家</span>
+                <span th:if="${v.touPJL == '2'}" class="text-success">支持卖家</span>
+                <span th:if="${v.touPJL == '3'}" class="text-secondary">证据不足</span>
+                (理由: <span th:text="${v.touPLY}"></span>)
+            </li>
+        </ul>
+    </div>
+</body>
+</html>

@@ -2,8 +2,10 @@ package com.example.secondhand.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.example.secondhand.entity.Order;
+import com.example.secondhand.entity.Product;
 import com.example.secondhand.entity.User;
 import com.example.secondhand.mapper.OrderMapper;
+import com.example.secondhand.mapper.ProductMapper;
 import com.example.secondhand.service.OrderService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,15 +16,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
+import java.util.Date;
 import java.util.List;
 
 @Controller
 public class OrderController {
 
-    @Autowired
-    private OrderMapper orderMapper;
-    @Autowired
-    private OrderService orderService;
+    @Autowired private OrderMapper orderMapper;
+    @Autowired private OrderService orderService;
+    @Autowired private ProductMapper productMapper;
 
     @PostMapping("/createOrder")
     public String createOrder(@RequestParam("shangPH") Long shangPH, HttpSession session, RedirectAttributes redirectAttributes) {
@@ -36,21 +39,74 @@ public class OrderController {
         return "redirect:/myOrders";
     }
 
-    // 修改这里：增加 status 参数进行筛选
-    @GetMapping("/myOrders")
-    public String myOrders(HttpSession session, Model model, 
-                           @RequestParam(value = "status", required = false) String status) {
+    @PostMapping("/exchangeApply")
+    public String exchangeApply(@RequestParam("shangPH") Long shangPH, @RequestParam("huanRSH") Long huanRSH, HttpSession session) {
         User buyer = (User) session.getAttribute("loginUser");
         if (buyer == null) return "redirect:/";
+        
+        Product target = productMapper.selectById(shangPH);
+        Product mine = productMapper.selectById(huanRSH);
+        
+        if (target != null && mine != null && "1".equals(target.getShangPT()) && "1".equals(mine.getShangPT())) {
+            Order order = new Order();
+            order.setDingDH("DD" + System.currentTimeMillis());
+            order.setShangPH(shangPH);
+            order.setHuanRSH(huanRSH);
+            order.setGouMXH(buyer.getXueH());
+            order.setXiaoSXH(target.getFaBXH());
+            order.setJiaoYFS("2"); 
+            order.setChengJJ(new BigDecimal("0.00"));
+            order.setDingDT("7"); // 7 待互换
+            order.setChuangJSJ(new Date());
+            orderMapper.insert(order);
+            
+            target.setShangPT("3"); productMapper.updateById(target);
+            mine.setShangPT("3"); productMapper.updateById(mine);
+        }
+        return "redirect:/myOrders";
+    }
 
+    // 卖家同意互换
+    @PostMapping("/exchangeAgree")
+    public String exchangeAgree(@RequestParam("dingDH") String dingDH, HttpSession session) {
+        User seller = (User) session.getAttribute("loginUser");
+        Order order = orderMapper.selectById(dingDH);
+        if (seller != null && order != null && order.getXiaoSXH().equals(seller.getXueH()) && "7".equals(order.getDingDT())) {
+            order.setDingDT("3"); // 3 已完成
+            orderMapper.updateById(order);
+        }
+        return "redirect:/mySales";
+    }
+
+    // 卖家拒绝互换（恢复双方商品状态）
+    @PostMapping("/exchangeReject")
+    public String exchangeReject(@RequestParam("dingDH") String dingDH, HttpSession session) {
+        User seller = (User) session.getAttribute("loginUser");
+        Order order = orderMapper.selectById(dingDH);
+        if (seller != null && order != null && order.getXiaoSXH().equals(seller.getXueH()) && "7".equals(order.getDingDT())) {
+            order.setDingDT("4"); // 4 已取消
+            orderMapper.updateById(order);
+
+            // 恢复商品状态
+            Product target = productMapper.selectById(order.getShangPH());
+            if(target != null) { target.setShangPT("1"); productMapper.updateById(target); }
+            if(order.getHuanRSH() != null) {
+                Product mine = productMapper.selectById(order.getHuanRSH());
+                if(mine != null) { mine.setShangPT("1"); productMapper.updateById(mine); }
+            }
+        }
+        return "redirect:/mySales";
+    }
+
+    @GetMapping("/myOrders")
+    public String myOrders(HttpSession session, Model model, @RequestParam(value = "status", required = false) String status) {
+        User buyer = (User) session.getAttribute("loginUser");
+        if (buyer == null) return "redirect:/";
         QueryWrapper<Order> query = new QueryWrapper<>();
         query.eq("GouMXH", buyer.getXueH());
-        if (status != null && !status.trim().isEmpty()) {
-            query.eq("DingDT", status); 
-        }
+        if (status != null && !status.trim().isEmpty()) query.eq("DingDT", status); 
         query.orderByDesc("ChuangJSJ");
         List<Order> orders = orderMapper.selectList(query);
-        
         model.addAttribute("orders", orders);
         model.addAttribute("currentStatus", status);
         return "myOrders";

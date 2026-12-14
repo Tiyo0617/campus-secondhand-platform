@@ -7,12 +7,13 @@
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="/index">返回首页</a>
-        </div>
+        <div class="container"><a class="navbar-brand" href="/index">返回首页</a></div>
     </nav>
 
     <div class="container mt-5">
+        <!-- 操作失败提示（例如出价太低、拍卖已截止） -->
+        <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
         <div class="card shadow">
             <div class="row g-0">
                 <div class="col-md-5">
@@ -30,21 +31,88 @@
                             <span th:if="${product.jiaoYFS == '3'}">拍卖</span>
                         </p>
                         <p class="card-text"><strong>成色：</strong> <span th:text="${product.chengS}"></span></p>
+                        <p class="card-text" th:if="${product.qiWHW != null and product.qiWHW != ''}">
+                            <strong>期望换物：</strong> <span th:text="${product.qiWHW}"></span>
+                        </p>
+
+                        <div class="mb-3">
+                            <a th:href="'/report?beiJBLX=1&beiJBH=' + ${product.shangPH}" class="btn btn-outline-danger btn-sm">举报该商品</a>
+                        </div>
+
                         <hr>
                         <p class="card-text" th:text="${product.shangPMS}">商品描述...</p>
-                        
-                        <form action="/createOrder" method="post" class="mt-4 mb-2">
+
+                        <!-- 1. 普通出售购买 -->
+                        <form action="/createOrder" method="post" class="mt-4 mb-2" th:if="${product.jiaoYFS == '1' and product.shangPT == '1'}">
                             <input type="hidden" name="shangPH" th:value="${product.shangPH}">
                             <input type="hidden" name="xiaoSXH" th:value="${product.faBXH}">
-                            <button type="submit" class="btn btn-danger btn-lg w-100" th:if="${product.shangPT == '1'}">立即购买</button>
-                            <button type="button" class="btn btn-secondary btn-lg w-100" disabled th:if="${product.shangPT != '1'}">已下架/已成交</button>
+                            <button type="submit" class="btn btn-danger btn-lg w-100" th:if="${product.faBXH != session.loginUser.xueH}">立即购买</button>
+                            <button type="button" class="btn btn-secondary btn-lg w-100" disabled th:if="${product.faBXH == session.loginUser.xueH}">我发布的商品</button>
                         </form>
+
+                        <!-- 2. 以物易物申请 -->
+                        <div th:if="${product.jiaoYFS == '2' and product.shangPT == '1' and product.faBXH != session.loginUser.xueH}">
+                            <form action="/exchangeApply" method="post" class="mt-2">
+                                <input type="hidden" name="shangPH" th:value="${product.shangPH}">
+                                <div class="input-group">
+                                    <select name="huanRSH" class="form-select" required>
+                                        <option value="">选择你的在售商品进行置换</option>
+                                        <option th:each="mp : ${myProducts}" th:value="${mp.shangPH}" th:text="${mp.shangPMC} + ' (价值¥' + ${mp.shouJ} + ')'"></option>
+                                    </select>
+                                    <button type="submit" class="btn btn-warning" th:if="${not #lists.isEmpty(myProducts)}">申请置换</button>
+                                </div>
+                                <small class="text-danger" th:if="${#lists.isEmpty(myProducts)}">你没有在售的商品，无法发起置换。</small>
+                            </form>
+                        </div>
+
+                        <!-- 3. 拍卖出价区域 -->
+                        <div th:if="${product.jiaoYFS == '3'}" class="mt-3">
+                            <div class="alert alert-warning">
+                                <strong>拍卖信息</strong><br>
+                                起拍价: ¥<span th:text="${product.shouJ}"></span> | 
+                                加价幅度: ¥<span th:text="${product.jiaJFD}"></span><br>
+                                截止时间: <span th:text="${#dates.format(product.paiMJZSJ, 'yyyy-MM-dd HH:mm')}"></span>
+                            </div>
+
+                            <form action="/doBid" method="post" class="mt-2 mb-3" th:if="${product.shangPT == '1' and product.faBXH != session.loginUser.xueH}">
+                                <input type="hidden" name="shangPH" th:value="${product.shangPH}">
+                                <div class="input-group">
+                                    <span class="input-group-text">你的出价 (¥)</span>
+                                    <input type="number" step="0.01" name="chuJJE" class="form-control" required>
+                                    <button type="submit" class="btn btn-danger">立即出价</button>
+                                </div>
+                            </form>
+
+                            <h6>最新出价记录：</h6>
+                            <ul class="list-group mb-3">
+                                <li class="list-group-item d-flex justify-content-between" th:each="b : ${bids}">
+                                    <span>
+                                        <strong th:text="${b.chuJXH}"></strong> 出价
+                                        <span th:if="${b.shiFZB == '1'}" class="badge bg-success">已中标</span>
+                                    </span>
+                                    <span class="text-danger fw-bold">¥ <span th:text="${b.chuJJE}"></span></span>
+                                </li>
+                                <li class="list-group-item text-center text-muted" th:if="${#lists.isEmpty(bids)}">暂无出价，快来抢首拍！</li>
+                            </ul>
+                        </div>
+
+                        <!-- 非在售状态提示 -->
+                        <div class="alert alert-secondary mt-2" th:if="${product.shangPT != '1'}">
+                            该商品当前状态不可交易（已下架或已成交）。
+                        </div>
+
+                        <!-- 私信联系卖家 -->
+                        <div class="d-flex gap-2 mt-3" th:if="${product.faBXH != session.loginUser.xueH}">
+                            <form action="/message/start" method="post" class="w-100">
+                                <input type="hidden" name="shangPH" th:value="${product.shangPH}">
+                                <input type="hidden" name="toXH" th:value="${product.faBXH}">
+                                <button type="submit" class="btn btn-outline-primary w-100">联系卖家</button>
+                            </form>
+                        </div>
 
                         <!-- 留言区域 -->
                         <hr class="mt-4">
                         <h5>商品留言</h5>
-                        
-                        <!-- 留言输入 -->
                         <div class="mb-3 mt-3">
                             <form action="/addComment" method="post">
                                 <input type="hidden" name="shangPH" th:value="${product.shangPH}">
@@ -54,8 +122,6 @@
                                 </div>
                             </form>
                         </div>
-                        
-                        <!-- 留言列表 -->
                         <ul class="list-group mb-3">
                             <li class="list-group-item" th:each="c : ${comments}">
                                 <div class="d-flex justify-content-between">
@@ -64,7 +130,7 @@
                                 </div>
                                 <p class="mb-0 mt-1" th:text="${c.liuYNR}"></p>
                             </li>
-                            <li class="list-group-item text-center text-muted" th:if="${#lists.isEmpty(comments)}">暂无留言，快来抢沙发~</li>
+                            <li class="list-group-item text-center text-muted" th:if="${#lists.isEmpty(comments)}">暂无留言</li>
                         </ul>
                     </div>
                 </div>

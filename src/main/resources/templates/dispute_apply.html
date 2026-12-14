@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>申请纠纷</title><link href="/css/bootstrap.min.css" rel="stylesheet"></head>
+<body class="bg-light">
+    <div class="container mt-5" style="max-width: 600px;">
+        <h3>申请纠纷</h3>
+        <form action="/doDispute" method="post" class="mt-3 bg-white p-4 shadow-sm rounded">
+            <input type="hidden" name="dingDH" th:value="${dingDH}">
+            <div class="mb-3">
+                <label>纠纷类型</label>
+                <select name="jiuFLX" class="form-select">
+                    <option value="1">描述不符</option><option value="2">未发货</option>
+                    <option value="3">退款争议</option><option value="4">商品损坏</option><option value="5">其他</option>
+                </select>
+            </div>
+            <div class="mb-3"><label>说明与诉求</label><textarea name="jiuFSM" class="form-control" rows="4" required></textarea></div>
+            <div class="mb-3"><label>证据地址 (URL)</label><input type="text" name="zhengJDZ" class="form-control"></div>
+            <button type="submit" class="btn btn-danger w-100">提交立案</button>
+            <a href="/myOrders" class="btn btn-link w-100 mt-2">取消</a>
+        </form>
+    </div>
+</body>
+</html>

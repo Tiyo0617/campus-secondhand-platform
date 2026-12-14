@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>小法庭</title><link href="/css/bootstrap.min.css" rel="stylesheet"></head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-primary"><div class="container"><a class="navbar-brand" href="/index">返回首页</a></div></nav>
+    <div class="container mt-4">
+        <h3>小法庭待办案件</h3>
+        <div th:if="${!isJudge}" class="alert alert-warning mt-3">您不是认证小法官，只能查看案件进度，无法接单投票。</div>
+        
+        <table class="table table-bordered bg-white mt-3">
+            <thead><tr><th>ID</th><th>订单号</th><th>类型</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+                <tr th:each="d : ${disputes}">
+                    <td th:text="${d.jiuFH}"></td><td th:text="${d.dingDH}"></td>
+                    <td th:text="${d.jiuFLX == '1' ? '描述不符' : '其他'}"></td>
+                    <td>
+                        <span th:if="${d.jiuFT == '0'}" class="text-danger">待受理</span>
+                        <span th:if="${d.jiuFT == '1'}" class="text-primary">审理中</span>
+                        <span th:if="${d.jiuFT == '2'}" class="text-success">已裁决</span>
+                    </td>
+                    <td>
+                        <form action="/dispute/accept" method="post" th:if="${d.jiuFT == '0' and isJudge}">
+                            <input type="hidden" name="jiuFH" th:value="${d.jiuFH}">
+                            <button type="submit" class="btn btn-sm btn-primary">接单审理</button>
+                        </form>
+                        <a th:href="'/dispute/detail?jiuFH=' + ${d.jiuFH}" class="btn btn-sm btn-outline-secondary">查看详情</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

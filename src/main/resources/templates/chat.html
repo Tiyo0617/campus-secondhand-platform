@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>聊天</title><link href="/css/bootstrap.min.css" rel="stylesheet"></head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-primary"><div class="container"><a class="navbar-brand" href="/messages">返回会话列表</a></div></nav>
+    <div class="container mt-4" style="max-width: 600px;">
+        <div class="card shadow-sm">
+            <div class="card-body" style="height: 400px; overflow-y: auto;">
+                <div th:each="m : ${messages}" class="mb-3" th:classappend="${m.faSXH == session.loginUser.xueH} ? 'text-end' : 'text-start'">
+                    <span class="badge" th:classappend="${m.faSXH == session.loginUser.xueH} ? 'bg-primary' : 'bg-secondary'" th:text="${m.faSXH}"></span>
+                    <div class="mt-1 p-2 rounded d-inline-block" th:classappend="${m.faSXH == session.loginUser.xueH} ? 'bg-primary text-white' : 'bg-white border'" th:text="${m.xiaoXNR}"></div>
+                    <div class="small text-muted mt-1" th:text="${#dates.format(m.faSSJ, 'HH:mm')}"></div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <form action="/message/send" method="post" class="d-flex">
+                    <input type="hidden" name="huiSH" th:value="${sessionObj.huiSH}">
+                    <input type="text" name="content" class="form-control me-2" placeholder="输入消息..." required>
+                    <button type="submit" class="btn btn-primary">发送</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

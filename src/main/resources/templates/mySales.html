@@ -1,48 +1,45 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>我卖出的</title>
-    <link href="/css/bootstrap.min.css" rel="stylesheet">
-</head>
+<head><meta charset="UTF-8"><title>我卖出的</title><link href="/css/bootstrap.min.css" rel="stylesheet"></head>
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="/index">返回首页</a>
-            <a href="/profile" class="btn btn-outline-light">个人中心</a>
-        </div>
+        <div class="container"><a class="navbar-brand" href="/index">返回首页</a><a href="/profile" class="btn btn-outline-light">个人中心</a></div>
     </nav>
 
     <div class="container mt-5">
         <h3>我卖出的订单</h3>
         <table class="table table-hover align-middle mt-3 bg-white shadow-sm">
-            <thead>
-                <tr>
-                    <th>订单号</th>
-                    <th>买家学号</th>
-                    <th>成交价</th>
-                    <th>状态</th>
-                    <th>操作</th>
-                </tr>
-            </thead>
+            <thead><tr><th>订单号</th><th>买家学号</th><th>成交价</th><th>状态</th><th>操作</th></tr></thead>
             <tbody>
                 <tr th:each="o : ${orders}">
                     <td th:text="${o.dingDH}"></td>
                     <td th:text="${o.gouMXH}"></td>
-                    <td class="text-danger fw-bold" th:text="'¥ ' + ${o.chengJJ}"></td>
+                    <td class="text-danger fw-bold" th:text="${o.chengJJ == 0 ? '互换' : '¥ ' + o.chengJJ}"></td>
                     <td>
                         <span th:if="${o.dingDT == '0'}" class="badge bg-warning text-dark">待付款</span>
                         <span th:if="${o.dingDT == '1'}" class="badge bg-info text-dark">待发货</span>
-                        <span th:if="${o.dingDT == '2'}" class="badge bg-primary">已发货 (待买家收货)</span>
+                        <span th:if="${o.dingDT == '2'}" class="badge bg-primary">待收货</span>
                         <span th:if="${o.dingDT == '3'}" class="badge bg-success">已完成</span>
                         <span th:if="${o.dingDT == '4'}" class="badge bg-secondary">已取消</span>
+                        <span th:if="${o.dingDT == '7'}" class="badge bg-warning text-dark">待互换</span>
                     </td>
                     <td>
-                        <!-- 修改这里：只有状态为 '1' (待发货) 才显示发货按钮 -->
+                        <!-- 普通发货 -->
                         <form action="/shipOrder" method="post" th:if="${o.dingDT == '1'}">
                             <input type="hidden" name="dingDH" th:value="${o.dingDH}">
                             <button type="submit" class="btn btn-sm btn-primary">立即发货</button>
                         </form>
+                        <!-- 以物易物：同意/拒绝 -->
+                        <div th:if="${o.dingDT == '7'}">
+                            <form action="/exchangeAgree" method="post" class="d-inline">
+                                <input type="hidden" name="dingDH" th:value="${o.dingDH}">
+                                <button type="submit" class="btn btn-sm btn-success">同意互换</button>
+                            </form>
+                            <form action="/exchangeReject" method="post" class="d-inline">
+                                <input type="hidden" name="dingDH" th:value="${o.dingDH}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">拒绝互换</button>
+                            </form>
+                        </div>
                         <span th:if="${o.dingDT == '0'}" class="text-muted small">等待买家付款</span>
                         <span th:if="${o.dingDT == '2' or o.dingDT == '3' or o.dingDT == '4'}" class="text-muted small">无操作</span>
                     </td>

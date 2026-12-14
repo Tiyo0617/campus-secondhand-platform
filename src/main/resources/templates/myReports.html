@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>我的举报</title><link href="/css/bootstrap.min.css" rel="stylesheet"></head>
+<body class="bg-light">
+    <div class="container mt-5">
+        <h3>我的举报记录</h3>
+        <table class="table table-bordered bg-white mt-3">
+            <thead><tr><th>ID</th><th>说明</th><th>状态</th><th>处理结果</th></tr></thead>
+            <tbody>
+                <tr th:each="r : ${reports}">
+                    <td th:text="${r.juBH}"></td>
+                    <td th:text="${r.juBSM}"></td>
+                    <td>
+                        <span th:if="${r.chuLT == '0'}">待处理</span>
+                        <span th:if="${r.chuLT == '1'}">处理中</span>
+                        <span th:if="${r.chuLT == '2'}">已处置</span>
+                        <span th:if="${r.chuLT == '3'}">已驳回</span>
+                    </td>
+                    <td th:text="${r.chuLJG}"></td>
+                </tr>
+            </tbody>
+        </table>
+        <a href="/index" class="btn btn-secondary">返回首页</a>
+    </div>
+</body>
+</html>

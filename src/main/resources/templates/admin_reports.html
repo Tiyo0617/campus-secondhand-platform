@@ -1,12 +1,30 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>举报处理</title>
-<link href="/css/bootstrap.min.css" rel="stylesheet"></head>
+<head><meta charset="UTF-8"><title>举报处理</title><link href="/css/bootstrap.min.css" rel="stylesheet"></head>
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-dark"><div class="container"><a class="navbar-brand" href="/admin">返回后台首页</a></div></nav>
-    <div class="container mt-5 text-center">
+    <div class="container mt-4">
         <h3>举报处理列表</h3>
-        <p class="text-muted">当前暂无待处理的举报信息。(演示占位页)</p>
+        <table class="table table-bordered bg-white mt-3">
+            <thead><tr><th>ID</th><th>说明</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+                <tr th:each="r : ${reports}">
+                    <td th:text="${r.juBH}"></td>
+                    <td th:text="${r.juBSM}"></td>
+                    <td th:text="${r.chuLT == '0' ? '待处理' : (r.chuLT == '2' ? '已处置' : '已驳回')}"></td>
+                    <td>
+                        <form action="/admin/handleReport" method="post" class="d-flex" th:if="${r.chuLT == '0'}">
+                            <input type="hidden" name="juBH" th:value="${r.juBH}">
+                            <select name="chuLT" class="form-select form-select-sm me-2" style="width:100px;">
+                                <option value="2">属实处置</option><option value="3">不属实驳回</option>
+                            </select>
+                            <input type="text" name="chuLJG" class="form-control form-control-sm me-2" placeholder="处理结果" required>
+                            <button type="submit" class="btn btn-sm btn-primary">提交</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 </body>
 </html>
