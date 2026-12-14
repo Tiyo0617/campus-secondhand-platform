@@ -1,10 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>后台管理</title>
-    <link href="/css/bootstrap.min.css" rel="stylesheet">
-</head>
+<head><meta charset="UTF-8"><title>后台管理</title>
+<link href="/css/bootstrap.min.css" rel="stylesheet"></head>
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-dark">
         <div class="container">
@@ -14,29 +11,27 @@
     </nav>
 
     <div class="container mt-5">
+        <!-- 新增：后台导航 -->
+        <div class="mb-4 text-center">
+            <a href="/admin/users" class="btn btn-outline-dark me-2">用户列表</a>
+            <a href="/admin/products" class="btn btn-outline-dark me-2">商品列表</a>
+            <a href="/admin/reports" class="btn btn-outline-dark">举报处理</a>
+        </div>
+
         <div class="row text-center">
             <div class="col-md-4">
                 <div class="card bg-primary text-white shadow">
-                    <div class="card-body">
-                        <h5 class="card-title">总用户数</h5>
-                        <h1 class="display-4" th:text="${userCount}">0</h1>
-                    </div>
+                    <div class="card-body"><h5 class="card-title">总用户数</h5><h1 class="display-4" th:text="${userCount}">0</h1></div>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-success text-white shadow">
-                    <div class="card-body">
-                        <h5 class="card-title">总商品数</h5>
-                        <h1 class="display-4" th:text="${productCount}">0</h1>
-                    </div>
+                    <div class="card-body"><h5 class="card-title">总商品数</h5><h1 class="display-4" th:text="${productCount}">0</h1></div>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-warning text-dark shadow">
-                    <div class="card-body">
-                        <h5 class="card-title">总订单数</h5>
-                        <h1 class="display-4" th:text="${orderCount}">0</h1>
-                    </div>
+                    <div class="card-body"><h5 class="card-title">总订单数</h5><h1 class="display-4" th:text="${orderCount}">0</h1></div>
                 </div>
             </div>
         </div>

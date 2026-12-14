@@ -24,12 +24,10 @@ public class OrderController {
     @Autowired
     private OrderService orderService;
 
-    // 建议5：下单失败带提示返回
     @PostMapping("/createOrder")
     public String createOrder(@RequestParam("shangPH") Long shangPH, HttpSession session, RedirectAttributes redirectAttributes) {
         User buyer = (User) session.getAttribute("loginUser");
         if (buyer == null) return "redirect:/";
-
         String result = orderService.createOrder(shangPH, buyer);
         if (!"success".equals(result)) {
             redirectAttributes.addFlashAttribute("errorMsg", result);
@@ -38,15 +36,23 @@ public class OrderController {
         return "redirect:/myOrders";
     }
 
+    // 修改这里：增加 status 参数进行筛选
     @GetMapping("/myOrders")
-    public String myOrders(HttpSession session, Model model) {
+    public String myOrders(HttpSession session, Model model, 
+                           @RequestParam(value = "status", required = false) String status) {
         User buyer = (User) session.getAttribute("loginUser");
         if (buyer == null) return "redirect:/";
 
         QueryWrapper<Order> query = new QueryWrapper<>();
-        query.eq("GouMXH", buyer.getXueH()).orderByDesc("ChuangJSJ");
+        query.eq("GouMXH", buyer.getXueH());
+        if (status != null && !status.trim().isEmpty()) {
+            query.eq("DingDT", status); 
+        }
+        query.orderByDesc("ChuangJSJ");
         List<Order> orders = orderMapper.selectList(query);
+        
         model.addAttribute("orders", orders);
+        model.addAttribute("currentStatus", status);
         return "myOrders";
     }
 
@@ -57,7 +63,6 @@ public class OrderController {
         return "redirect:/myOrders";
     }
 
-    // 建议4：取消订单接口
     @PostMapping("/cancelOrder")
     public String cancelOrder(@RequestParam("dingDH") String dingDH, HttpSession session) {
         User buyer = (User) session.getAttribute("loginUser");
