@@ -76,7 +76,7 @@ public class ProductController {
         }
     }
 
-    // 3. 显示首页（带搜索、分类筛选、价格/时间排序）
+    // 3. 显示首页（新增：回传 fenLH 保证下拉框选中状态）
     @GetMapping("/index")
     public String index(HttpSession session, Model model,
                         @RequestParam(value = "keyword", required = false) String keyword,
@@ -104,15 +104,19 @@ public class ProductController {
         model.addAttribute("products", products);
         model.addAttribute("keyword", keyword);
         model.addAttribute("sort", sort);
+        model.addAttribute("fenLH", fenLH); // 新增回传
         model.addAttribute("categories", fenLBMapper.selectList(null));
         
         return "index";
     }
 
-    // 4. 商品详情页
+    // 4. 商品详情页（新增：判空逻辑）
     @GetMapping("/product/detail")
     public String detail(@RequestParam("id") Long id, Model model) {
         Product product = productMapper.selectById(id);
+        if (product == null) {
+            return "redirect:/index"; // 商品不存在直接重定向回首页
+        }
         model.addAttribute("product", product);
         
         QueryWrapper<Comment> query = new QueryWrapper<>();
@@ -164,7 +168,6 @@ public class ProductController {
         
         Product oldProduct = productMapper.selectById(productForm.getShangPH());
         if (oldProduct != null && oldProduct.getFaBXH().equals(user.getXueH())) {
-            // 保留不可修改的字段
             productForm.setFaBXH(oldProduct.getFaBXH());
             productForm.setShangPT(oldProduct.getShangPT());
             productForm.setFaBSJ(oldProduct.getFaBSJ());

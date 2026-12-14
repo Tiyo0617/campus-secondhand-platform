@@ -15,7 +15,7 @@
 
     <div class="container mt-5">
         <h3>我卖出的订单</h3>
-        <table class="table table-hover align-middle mt-3">
+        <table class="table table-hover align-middle mt-3 bg-white shadow-sm">
             <thead>
                 <tr>
                     <th>订单号</th>
@@ -31,17 +31,20 @@
                     <td th:text="${o.gouMXH}"></td>
                     <td class="text-danger fw-bold" th:text="'¥ ' + ${o.chengJJ}"></td>
                     <td>
-                        <span th:if="${o.dingDT == '0'}" class="badge bg-warning">待付款</span>
-                        <span th:if="${o.dingDT == '1'}" class="badge bg-info">待发货</span>
+                        <span th:if="${o.dingDT == '0'}" class="badge bg-warning text-dark">待付款</span>
+                        <span th:if="${o.dingDT == '1'}" class="badge bg-info text-dark">待发货</span>
                         <span th:if="${o.dingDT == '2'}" class="badge bg-primary">已发货 (待买家收货)</span>
                         <span th:if="${o.dingDT == '3'}" class="badge bg-success">已完成</span>
+                        <span th:if="${o.dingDT == '4'}" class="badge bg-secondary">已取消</span>
                     </td>
                     <td>
-                        <!-- 为了让流程能走通，买家刚下单时状态是0，这里让卖家直接点“去发货”把它变成2 -->
-                        <form action="/shipOrder" method="post" th:if="${o.dingDT == '0' or o.dingDT == '1'}">
+                        <!-- 修改这里：只有状态为 '1' (待发货) 才显示发货按钮 -->
+                        <form action="/shipOrder" method="post" th:if="${o.dingDT == '1'}">
                             <input type="hidden" name="dingDH" th:value="${o.dingDH}">
                             <button type="submit" class="btn btn-sm btn-primary">立即发货</button>
                         </form>
+                        <span th:if="${o.dingDT == '0'}" class="text-muted small">等待买家付款</span>
+                        <span th:if="${o.dingDT == '2' or o.dingDT == '3' or o.dingDT == '4'}" class="text-muted small">无操作</span>
                     </td>
                 </tr>
             </tbody>

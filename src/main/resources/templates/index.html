@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8"><title>首页 - 校园二手平台</title>
+    <meta charset="UTF-8">
+    <title>首页 - 校园二手平台</title>
     <link href="/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
@@ -32,7 +33,8 @@
                     <div class="col-md-3">
                         <select name="fenLH" class="form-select">
                             <option value="">全部分类</option>
-                            <option th:each="c : ${categories}" th:value="${c.fenLH}" th:text="${c.fenLMC}"></option>
+                            <!-- 修改这里：加入 th:selected -->
+                            <option th:each="c : ${categories}" th:value="${c.fenLH}" th:text="${c.fenLMC}" th:selected="${c.fenLH == fenLH}"></option>
                         </select>
                     </div>
                     <div class="col-md-3">
