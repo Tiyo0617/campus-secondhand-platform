@@ -1,9 +1,11 @@
 package com.example.secondhand.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.example.secondhand.entity.FaGSQ;
 import com.example.secondhand.entity.Order;
 import com.example.secondhand.entity.Product;
 import com.example.secondhand.entity.User;
+import com.example.secondhand.mapper.FaGSQMapper;
 import com.example.secondhand.mapper.OrderMapper;
 import com.example.secondhand.mapper.ProductMapper;
 import com.example.secondhand.mapper.UserMapper;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.Date;
 import java.util.List;
 
 @Controller
@@ -25,6 +28,7 @@ public class UserCenterController {
     @Autowired private OrderMapper orderMapper;
     @Autowired private UserMapper userMapper;
     @Autowired private OrderService orderService;
+    @Autowired private FaGSQMapper faGSQMapper;
 
     @GetMapping("/myProducts")
     public String myProducts(HttpSession session, Model model) {
@@ -66,9 +70,38 @@ public class UserCenterController {
     }
 
     @GetMapping("/profile")
-    public String profile(HttpSession session) { 
-        if (session.getAttribute("loginUser") == null) return "redirect:/";
-        return "profile"; 
+    public String profile(HttpSession session, Model model) {
+        User current = (User) session.getAttribute("loginUser");
+        if (current == null) return "redirect:/";
+        // 查当前用户最近一条小法官申请
+        QueryWrapper<FaGSQ> q = new QueryWrapper<>();
+        q.eq("ShenQXH", current.getXueH()).orderByDesc("ShenQSJ").last("LIMIT 1");
+        model.addAttribute("judgeApply", faGSQMapper.selectOne(q));
+        return "profile";
+    }
+
+    // 提交小法官申请
+    @PostMapping("/applyJudge")
+    public String applyJudge(@RequestParam("shenQLY") String shenQLY, HttpSession session) {
+        User current = (User) session.getAttribute("loginUser");
+        if (current == null) return "redirect:/";
+        if (shenQLY == null || shenQLY.trim().isEmpty()) return "redirect:/profile?error=judgeEmpty";
+        if (shenQLY.length() > 300) shenQLY = shenQLY.substring(0, 300);
+
+        // 已有待审核或已通过的申请，不允许重复提交
+        QueryWrapper<FaGSQ> existQ = new QueryWrapper<>();
+        existQ.eq("ShenQXH", current.getXueH()).in("ShenQT", "0", "1");
+        if (faGSQMapper.selectCount(existQ) > 0) {
+            return "redirect:/profile?error=judgeExist";
+        }
+
+        FaGSQ apply = new FaGSQ();
+        apply.setShenQXH(current.getXueH());
+        apply.setShenQLY(shenQLY.trim());
+        apply.setShenQT("0");
+        apply.setShenQSJ(new Date());
+        faGSQMapper.insert(apply);
+        return "redirect:/profile?success=judge";
     }
 
     @PostMapping("/updateProfile")
@@ -76,12 +109,11 @@ public class UserCenterController {
         User currentUser = (User) session.getAttribute("loginUser");
         if (currentUser == null) return "redirect:/";
 
-        // 手机号唯一性校验（排除自己）
         if (userForm.getShouJH() != null && !userForm.getShouJH().trim().isEmpty()) {
             QueryWrapper<User> q = new QueryWrapper<>();
             q.eq("ShouJH", userForm.getShouJH().trim()).ne("XueH", currentUser.getXueH());
             if (userMapper.selectCount(q) > 0) {
-                return "redirect:/profile?error=phone"; // 页面可加提示
+                return "redirect:/profile?error=phone";
             }
         }
 

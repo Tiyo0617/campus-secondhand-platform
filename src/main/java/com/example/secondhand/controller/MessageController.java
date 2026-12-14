@@ -22,6 +22,11 @@ public class MessageController {
     @Autowired private XiaoXMapper xiaoXMapper;
     @Autowired private UserMapper userMapper;
 
+    // 判断当前用户是否属于该会话
+    private boolean inSession(HuiH s, String xueH) {
+        return s != null && (s.getYongAXH().equals(xueH) || s.getYongBXH().equals(xueH));
+    }
+
     @GetMapping("/messages")
     public String messages(HttpSession session, Model model) {
         User me = (User) session.getAttribute("loginUser");
@@ -46,8 +51,8 @@ public class MessageController {
     public String startMessage(@RequestParam("shangPH") Long shangPH, @RequestParam("toXH") String toXH, HttpSession session) {
         User me = (User) session.getAttribute("loginUser");
         if (me == null) return "redirect:/";
-        
-        // 约束 YongAXH < YongBXH
+        if (toXH == null || toXH.equals(me.getXueH())) return "redirect:/index"; // 不能给自己发
+
         String a = me.getXueH().compareTo(toXH) < 0 ? me.getXueH() : toXH;
         String b = me.getXueH().compareTo(toXH) < 0 ? toXH : me.getXueH();
 
@@ -74,9 +79,9 @@ public class MessageController {
         if (me == null) return "redirect:/";
 
         HuiH sessionObj = huiHMapper.selectById(huiSH);
-        if (sessionObj == null) return "redirect:/messages";
+        // 越权校验：只能看自己参与的会话
+        if (!inSession(sessionObj, me.getXueH())) return "redirect:/messages";
 
-        // 清空我的未读数，把对方发给我的消息置为已读
         boolean isA = sessionObj.getYongAXH().equals(me.getXueH());
         UpdateWrapper<HuiH> up = new UpdateWrapper<>();
         up.eq("HuiSH", huiSH).set(isA ? "AWeiDS" : "BWeiDS", 0);
@@ -97,10 +102,12 @@ public class MessageController {
     @PostMapping("/message/send")
     public String send(@RequestParam("huiSH") Long huiSH, @RequestParam("content") String content, HttpSession session) {
         User me = (User) session.getAttribute("loginUser");
-        if (me == null || content.trim().isEmpty()) return "redirect:/messages";
+        if (me == null || content == null || content.trim().isEmpty()) return "redirect:/messages";
+        if (content.length() > 500) content = content.substring(0, 500);
 
         HuiH sessionObj = huiHMapper.selectById(huiSH);
-        if (sessionObj == null) return "redirect:/messages";
+        // 越权校验：只能在自己参与的会话里发言
+        if (!inSession(sessionObj, me.getXueH())) return "redirect:/messages";
 
         boolean isA = sessionObj.getYongAXH().equals(me.getXueH());
         String toXH = isA ? sessionObj.getYongBXH() : sessionObj.getYongAXH();

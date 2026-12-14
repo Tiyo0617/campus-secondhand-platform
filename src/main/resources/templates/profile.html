@@ -7,14 +7,11 @@
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="/index">返回首页</a>
-        </div>
+        <div class="container"><a class="navbar-brand" href="/index">返回首页</a></div>
     </nav>
 
     <div class="container mt-5">
         <div class="row">
-            <!-- 左侧导航 -->
             <div class="col-md-3">
                 <div class="list-group shadow-sm">
                     <a href="/profile" class="list-group-item list-group-item-action active">个人资料</a>
@@ -23,16 +20,17 @@
                     <a href="/mySales" class="list-group-item list-group-item-action">我卖出的</a>
                 </div>
             </div>
-            
-            <!-- 右侧内容 -->
+
             <div class="col-md-9">
-                <div class="card shadow-sm">
-                    <div class="card-header bg-white">
-                        <h5 class="mb-0">编辑个人资料</h5>
-                    </div>
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white"><h5 class="mb-0">编辑个人资料</h5></div>
                     <div class="card-body">
-                        <div th:if="${param.success}" class="alert alert-success">资料更新成功！</div>
-                        
+                        <div th:if="${param.success and param.success[0] == 'true'}" class="alert alert-success">资料更新成功！</div>
+                        <div th:if="${param.success and param.success[0] == 'judge'}" class="alert alert-success">小法官申请已提交，等待管理员审核。</div>
+                        <div th:if="${param.error and param.error[0] == 'phone'}" class="alert alert-danger">手机号已被其他账号使用。</div>
+                        <div th:if="${param.error and param.error[0] == 'judgeExist'}" class="alert alert-warning">你已有待审核或已通过的小法官申请，无需重复提交。</div>
+                        <div th:if="${param.error and param.error[0] == 'judgeEmpty'}" class="alert alert-danger">请填写申请理由。</div>
+
                         <form action="/updateProfile" method="post">
                             <div class="mb-3">
                                 <label class="form-label">学号 (不可改)</label>
@@ -63,6 +61,35 @@
                                 </div>
                             </div>
                             <button type="submit" class="btn btn-primary">保存修改</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 小法官申请 -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white"><h5 class="mb-0">小法官申请</h5></div>
+                    <div class="card-body">
+                        <div th:if="${judgeApply != null}">
+                            <p>
+                                <strong>当前状态：</strong>
+                                <span th:if="${judgeApply.shenQT == '0'}" class="badge bg-warning text-dark">待审核</span>
+                                <span th:if="${judgeApply.shenQT == '1'}" class="badge bg-success">已通过（你已是小法官）</span>
+                                <span th:if="${judgeApply.shenQT == '2'}" class="badge bg-danger">已驳回</span>
+                            </p>
+                            <p><strong>申请理由：</strong><span th:text="${judgeApply.shenQLY}"></span></p>
+                            <p th:if="${judgeApply.shenHYJ != null and judgeApply.shenHYJ != ''}">
+                                <strong>审核意见：</strong><span th:text="${judgeApply.shenHYJ}"></span>
+                            </p>
+                        </div>
+
+                        <!-- 没有待审核/已通过时显示申请表单 -->
+                        <form action="/applyJudge" method="post"
+                              th:if="${judgeApply == null or judgeApply.shenQT == '2'}">
+                            <div class="mb-3">
+                                <label class="form-label">申请理由（信用分、交易经验等）</label>
+                                <textarea name="shenQLY" class="form-control" rows="3" maxlength="300" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-warning">提交小法官申请</button>
                         </form>
                     </div>
                 </div>
